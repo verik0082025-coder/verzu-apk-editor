@@ -266,14 +266,14 @@ class MainActivity : ComponentActivity() {
                                 label = { Text("Например, https://server.example:7777") }
                             )
                             val newString = chosen.stringValue.replaceFirst(chosen.endpoint, replacement.trim())
-                            val fits = newString.toByteArray(Charsets.UTF_8).size <=
+                            val fits = newString.toByteArray(Charsets.UTF_8).size ==
                                 chosen.stringValue.toByteArray(Charsets.UTF_8).size &&
                                 newString.all { it.code in 0x20..0x7E }
                             Text(
                                 text = if (fits) {
-                                    "Новая строка помещается в исходную область DEX."
+                                    "Новая строка той же длины: структура DEX не сдвигается."
                                 } else {
-                                    "Новая строка длиннее исходной или содержит не-ASCII символы. Версия 0.1 такую замену не выполняет."
+                                    "Новая строка должна быть той же длины и состоять из ASCII-символов."
                                 },
                                 color = if (fits) Color(0xFF9CDDB3) else Color(0xFFFFB27D),
                                 fontSize = 12.sp
