@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
         var selected by remember { mutableStateOf<UrlCandidate?>(null) }
         var replacement by remember { mutableStateOf("") }
         var status by remember { mutableStateOf("Выбери APK для анализа.") }
-        var busy by remember { mutableStateOf(false) }
+        var busy by remember { mutableStateOf(false) }\n        var showServersMatches by remember { mutableStateOf(false) }\n        var showArchive by remember { mutableStateOf(false) }
 
         val openApk = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
