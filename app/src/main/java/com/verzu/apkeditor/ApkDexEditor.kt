@@ -176,7 +176,7 @@ object ApkDexEditor {
 
         if (replacements == 0) {
             unsignedApk.delete()
-            throw IOException("Исходная строка не найдена в \${candidate.dexName}; APK не изменён")
+            throw IOException("Исходная строка не найдена в ${candidate.dexName}; APK не изменён")
         }
 
         try {
@@ -198,7 +198,7 @@ object ApkDexEditor {
         } catch (error: Exception) {
             unsignedApk.delete()
             signedApk.delete()
-            throw IOException("Не удалось подписать APK: \${error.message}", error)
+            throw IOException("Не удалось подписать APK: ${error.message}", error)
         }
 
         unsignedApk.delete()
