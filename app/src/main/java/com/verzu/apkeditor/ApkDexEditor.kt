@@ -372,8 +372,9 @@ object ApkDexEditor {
 
     private fun alignmentExtra(currentOffset: Long, entryName: String): ByteArray {
         val nameLength = entryName.toByteArray(Charsets.UTF_8).size
+        val alignment = if (entryName.endsWith(".so", ignoreCase = true)) 16_384L else 4L
         val baseOffset = currentOffset + 30L + nameLength.toLong() + 4L
-        val padding = ((4L - (baseOffset % 4L)) % 4L).toInt()
+        val padding = ((alignment - (baseOffset % alignment)) % alignment).toInt()
         if (padding == 0) return ByteArray(0)
         return byteArrayOf(
             0x35, 0xD9.toByte(), padding.toByte(), 0
