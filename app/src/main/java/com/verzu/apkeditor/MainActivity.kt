@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
                             "Анализ завершён. Выбери адрес и укажи новый."
                         }
                     } catch (error: Exception) {
-                        status = "Ошибка: \${error.message ?: "не удалось прочитать APK"}"
+                        status = "Ошибка: ${error.message ?: "не удалось прочитать APK"}"
                     } finally {
                         busy = false
                     }
@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                         }
                         status = "Готово: изменённая копия сохранена. Исходный APK не затронут."
                     } catch (error: Exception) {
-                        status = "Не удалось собрать APK: \${error.message ?: "неизвестная ошибка"}"
+                        status = "Не удалось собрать APK: ${error.message ?: "неизвестная ошибка"}"
                     } finally {
                         busy = false
                     }
@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
-                                            text = "\${item.dexName} · \${if (item.apiClassFound) "Api найден в этом DEX" else "класс Api не отмечен"}",
+                                            text = "${item.dexName} · ${if (item.apiClassFound) "Api найден в этом DEX" else "класс Api не отмечен"}",
                                             color = Color(0xFFBFAEFF),
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold
