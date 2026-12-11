@@ -54,7 +54,7 @@ object ApkDexEditor {
     private val endpointRegex = Regex(
         pattern = "(?i)(?:https?|wss?)://[^\\\\s\\"'<>]+|(?:[0-9]{1,3}\\\\.){3}[0-9]{1,3}:[0-9]{1,5}"
     )
-    private val dexNameRegex = Regex("^classes(?:[2-9][0-9]*)?\\\\.dex$")
+    private val dexNameRegex = Regex("^classes(?:[0-9]+)?\\\\.dex$")
 
     fun inspect(apk: File): ApkAnalysis {
         if (!apk.isFile || !apk.name.endsWith(".apk", ignoreCase = true)) {
