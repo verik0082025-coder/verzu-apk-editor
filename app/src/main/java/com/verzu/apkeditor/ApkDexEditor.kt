@@ -34,10 +34,29 @@ data class UrlCandidate(
     val apiClassFound: Boolean
 )
 
+data class ArchiveEntryInfo(
+    val name: String,
+    val size: Long,
+    val kind: String
+)
+
+data class ArchiveTextMatch(
+    val entryName: String,
+    val snippet: String
+)
+
+data class ArchiveEndpointMatch(
+    val entryName: String,
+    val value: String
+)
+
 data class ApkAnalysis(
     val dexFiles: List<String>,
     val apiDexFiles: List<String>,
-    val candidates: List<UrlCandidate>
+    val candidates: List<UrlCandidate>,
+    val archiveEntries: List<ArchiveEntryInfo>,
+    val serversJsonMatches: List<ArchiveTextMatch>,
+    val archiveEndpointMatches: List<ArchiveEndpointMatch>
 )
 
 private data class DexString(
@@ -67,44 +86,94 @@ object ApkDexEditor {
         val dexNames = mutableListOf<String>()
         val apiDexNames = mutableListOf<String>()
         val candidates = mutableListOf<UrlCandidate>()
+        val archiveEntries = mutableListOf<ArchiveEntryInfo>()
+        val serversMatches = mutableListOf<ArchiveTextMatch>()
+        val archiveEndpoints = mutableListOf<ArchiveEndpointMatch>()
+        val serversRegex = Regex("servers\\\\.json", RegexOption.IGNORE_CASE)
+        val rawEndpointRegex = Regex(
+            """(?i)(?:https?://[^\\s"'<>]+|(?:[0-9]{1,3}\\.){3}[0-9]{1,3}:[0-9]{1,5})"""
+        )
 
         ZipFile(apk).use { zip ->
             val entries = zip.entries().asSequence()
-                .filter { !it.isDirectory && dexNameRegex.matches(it.name) }
-                .sortedBy { dexSortOrder(it.name) }
+                .filter { !it.isDirectory }
                 .toList()
 
-            if (entries.isEmpty()) throw IOException("В APK не найдены classes*.dex")
-
             for (entry in entries) {
+                val lowerName = entry.name.lowercase(Locale.ROOT)
+                val kind = when {
+                    lowerName.endsWith(".dex") -> "DEX"
+                    lowerName.endsWith(".bpc") -> "BPC"
+                    lowerName.endsWith(".xml") -> "XML"
+                    lowerName.endsWith(".png") || lowerName.endsWith(".jpg") ||
+                        lowerName.endsWith(".jpeg") || lowerName.endsWith(".webp") -> "IMAGE"
+                    lowerName.endsWith(".json") -> "JSON"
+                    lowerName.endsWith(".so") -> "NATIVE"
+                    else -> "OTHER"
+                }
+                archiveEntries += ArchiveEntryInfo(entry.name, entry.size, kind)
+
+                if (serversRegex.containsMatchIn(entry.name)) {
+                    serversMatches += ArchiveTextMatch(entry.name, "Совпадение в имени файла")
+                }
                 if (entry.size > 128L * 1024L * 1024L) continue
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                val strings = readDexStrings(bytes)
-                dexNames += entry.name
 
-                val hasApiClass = strings.any {
-                    it.value == "Lcom/blackhub/bronline/launcher/network/Api;" ||
-                        it.value == "com/blackhub/bronline/launcher/network/Api"
-                }
-                if (hasApiClass) apiDexNames += entry.name
+                if (dexNameRegex.matches(entry.name)) {
+                    dexNames += entry.name
+                    val strings = readDexStrings(bytes)
+                    val hasApiClass = strings.any {
+                        it.value == "Lcom/blackhub/bronline/launcher/network/Api;" ||
+                            it.value == "com/blackhub/bronline/launcher/network/Api"
+                    }
+                    if (hasApiClass) apiDexNames += entry.name
 
-                for (dexString in strings) {
-                    if (!dexString.value.all { it.code in 0x20..0x7E }) continue
-                    for (match in endpointRegex.findAll(dexString.value)) {
-                        val endpoint = match.value.trimEnd('.', ',', ';', ')', ']', '}')
-                        if (endpoint.isBlank()) continue
-                        val candidate = UrlCandidate(
-                            dexName = entry.name,
-                            stringValue = dexString.value,
-                            endpoint = endpoint,
-                            apiClassFound = hasApiClass
-                        )
-                        if (candidates.none {
-                                it.dexName == candidate.dexName &&
-                                    it.stringValue == candidate.stringValue &&
-                                    it.endpoint == candidate.endpoint
+                    for (dexString in strings) {
+                        if (serversRegex.containsMatchIn(dexString.value)) {
+                            serversRegex.findAll(dexString.value).forEach { match ->
+                                val from = (match.range.first - 55).coerceAtLeast(0)
+                                val to = (match.range.last + 56).coerceAtMost(dexString.value.length)
+                                serversMatches += ArchiveTextMatch(
+                                    entry.name,
+                                    dexString.value.substring(from, to).replace("\\u0000", "")
+                                )
+                            }
+                        }
+                        if (!dexString.value.all { it.code in 0x20..0x7E }) continue
+                        for (match in endpointRegex.findAll(dexString.value)) {
+                            val endpoint = match.value.trimEnd('.', ',', ';', ')', ']', '}')
+                            if (endpoint.isBlank()) continue
+                            val candidate = UrlCandidate(
+                                dexName = entry.name,
+                                stringValue = dexString.value,
+                                endpoint = endpoint,
+                                apiClassFound = hasApiClass
+                            )
+                            if (candidates.none {
+                                    it.dexName == candidate.dexName &&
+                                        it.stringValue == candidate.stringValue &&
+                                        it.endpoint == candidate.endpoint
+                                }) candidates += candidate
+                        }
+                    }
+                } else {
+                    val raw = String(bytes, Charsets.ISO_8859_1)
+                    serversRegex.findAll(raw).forEach { match ->
+                        val from = (match.range.first - 55).coerceAtLeast(0)
+                        val to = (match.range.last + 56).coerceAtMost(raw.length)
+                        val snippet = raw.substring(from, to)
+                            .map { if (it.code in 0x20..0x7E) it else ' ' }
+                            .joinToString("")
+                            .replace(Regex("\\s+"), " ")
+                            .trim()
+                        serversMatches += ArchiveTextMatch(entry.name, snippet)
+                    }
+                    rawEndpointRegex.findAll(raw).forEach { match ->
+                        val value = match.value.trimEnd('.', ',', ';', ')', ']', '}')
+                        if (value.isNotBlank() && archiveEndpoints.none {
+                                it.entryName == entry.name && it.value == value
                             }) {
-                            candidates += candidate
+                            archiveEndpoints += ArchiveEndpointMatch(entry.name, value)
                         }
                     }
                 }
@@ -112,13 +181,16 @@ object ApkDexEditor {
         }
 
         return ApkAnalysis(
-            dexFiles = dexNames,
+            dexFiles = dexNames.sortedBy { dexSortOrder(it) },
             apiDexFiles = apiDexNames,
             candidates = candidates.sortedWith(
                 compareByDescending<UrlCandidate> { it.dexName == "classes4.dex" && it.apiClassFound }
                     .thenByDescending { it.apiClassFound }
                     .thenBy { dexSortOrder(it.dexName) }
-            )
+            ),
+            archiveEntries = archiveEntries,
+            serversJsonMatches = serversMatches.distinct(),
+            archiveEndpointMatches = archiveEndpoints
         )
     }
 
