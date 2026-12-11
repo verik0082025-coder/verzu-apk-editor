@@ -135,10 +135,10 @@ object ApkDexEditor {
         }
         val newValue = candidate.stringValue.replaceFirst(candidate.endpoint, cleanEndpoint)
         if (newValue == candidate.stringValue) throw IOException("Адрес не изменился")
-        if (newValue.toByteArray(Charsets.UTF_8).size >
+        if (newValue.toByteArray(Charsets.UTF_8).size !=
             candidate.stringValue.toByteArray(Charsets.UTF_8).size
         ) {
-            throw IOException("Новая строка длиннее исходной. Версия 0.1 не может безопасно расширить DEX-строку.")
+            throw IOException("Новая строка должна быть ровно той же длины: безопасная замена без перестройки DEX.")
         }
 
         workDir.mkdirs()
@@ -223,7 +223,7 @@ object ApkDexEditor {
         for (item in matching) {
             val newPrefix = encodeUleb128(newValue.length)
             val required = newPrefix.size + replacementBytes.size + 1
-            if (required > item.allocatedLength) {
+            if (required != item.allocatedLength) {
                 throw IOException("Для новой строки недостаточно места в DEX")
             }
 
