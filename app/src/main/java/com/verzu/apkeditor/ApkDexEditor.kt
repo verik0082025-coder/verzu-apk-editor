@@ -55,7 +55,7 @@ private data class SigningIdentity(
 
 object ApkDexEditor {
     private val endpointRegex = Regex(
-        pattern = """(?i)(?:https?|wss?)://[^\s"'<>]+|(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{1,5}"""
+        pattern = """(?i)(?:https?|wss?)://[^\s"'<>]+|https?:\\/\\/[^\s"'<>]+|(?:www\.)?dropbox\.com/(?:scl/fi|s|sh|home|request|transfer)/[^\s"'<>]+|(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{1,5}(?![0-9])"""
     )
     private val dexNameRegex = Regex("""^classes(?:[0-9]+)?\.dex$""")
 
@@ -90,21 +90,22 @@ object ApkDexEditor {
 
                 for (dexString in strings) {
                     if (!dexString.value.all { it.code in 0x20..0x7E }) continue
-                    val match = endpointRegex.find(dexString.value) ?: continue
-                    val endpoint = match.value.trimEnd('.', ',', ';', ')', ']', '}')
-                    if (endpoint.isBlank()) continue
-                    val candidate = UrlCandidate(
-                        dexName = entry.name,
-                        stringValue = dexString.value,
-                        endpoint = endpoint,
-                        apiClassFound = hasApiClass
-                    )
-                    if (candidates.none {
-                            it.dexName == candidate.dexName &&
-                                it.stringValue == candidate.stringValue &&
-                                it.endpoint == candidate.endpoint
-                        }) {
-                        candidates += candidate
+                    for (match in endpointRegex.findAll(dexString.value)) {
+                        val endpoint = match.value.trimEnd('.', ',', ';', ')', ']', '}')
+                        if (endpoint.isBlank()) continue
+                        val candidate = UrlCandidate(
+                            dexName = entry.name,
+                            stringValue = dexString.value,
+                            endpoint = endpoint,
+                            apiClassFound = hasApiClass
+                        )
+                        if (candidates.none {
+                                it.dexName == candidate.dexName &&
+                                    it.stringValue == candidate.stringValue &&
+                                    it.endpoint == candidate.endpoint
+                            }) {
+                            candidates += candidate
+                        }
                     }
                 }
             }
