@@ -89,7 +89,7 @@ object ApkDexEditor {
         val archiveEntries = mutableListOf<ArchiveEntryInfo>()
         val serversMatches = mutableListOf<ArchiveTextMatch>()
         val archiveEndpoints = mutableListOf<ArchiveEndpointMatch>()
-        val serversRegex = Regex("servers\\\\.json", RegexOption.IGNORE_CASE)
+        val serversRegex = Regex("""servers\.json""", RegexOption.IGNORE_CASE)
         val rawEndpointRegex = Regex(
             """(?i)(?:https?://[^\\s"'<>]+|(?:[0-9]{1,3}\\.){3}[0-9]{1,3}:[0-9]{1,5})"""
         )
