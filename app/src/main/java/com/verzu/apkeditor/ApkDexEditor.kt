@@ -8,6 +8,8 @@ import org.bouncycastle.asn1.x500.X500Name
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.FilterOutputStream
+import java.io.OutputStream
 import java.io.IOException
 import java.math.BigInteger
 import java.security.KeyFactory
@@ -19,6 +21,7 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Date
 import java.util.Locale
 import java.util.zip.Adler32
+import java.util.zip.CRC32
 import java.util.zip.ZipFile
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -149,26 +152,34 @@ object ApkDexEditor {
 
         var replacements = 0
         ZipFile(inputApk).use { zip ->
-            ZipOutputStream(FileOutputStream(unsignedApk)).use { output ->
+            val counter = CountingOutputStream(FileOutputStream(unsignedApk))
+            ZipOutputStream(counter).use { output ->
                 val entries = zip.entries()
                 while (entries.hasMoreElements()) {
                     val entry = entries.nextElement()
                     if (entry.isDirectory) continue
                     if (isOldSignatureFile(entry.name)) continue
 
-                    val newEntry = ZipEntry(entry.name).apply {
-                        time = entry.time
-                        comment = entry.comment
-                    }
-                    output.putNextEntry(newEntry)
-                    val content = zip.getInputStream(entry).use { it.readBytes() }
+                    var content = zip.getInputStream(entry).use { it.readBytes() }
                     if (entry.name == candidate.dexName) {
                         val patched = patchDexString(content, candidate.stringValue, newValue)
                         replacements += patched.second
-                        output.write(patched.first)
-                    } else {
-                        output.write(content)
+                        content = patched.first
                     }
+
+                    val newEntry = ZipEntry(entry.name).apply {
+                        time = entry.time
+                    }
+                    if (entry.method == ZipEntry.STORED) {
+                        val crc = CRC32().apply { update(content) }
+                        newEntry.method = ZipEntry.STORED
+                        newEntry.size = content.size.toLong()
+                        newEntry.compressedSize = content.size.toLong()
+                        newEntry.crc = crc.value
+                        newEntry.extra = alignmentExtra(counter.bytesWritten, entry.name)
+                    }
+                    output.putNextEntry(newEntry)
+                    output.write(content)
                     output.closeEntry()
                 }
             }
@@ -342,6 +353,31 @@ object ApkDexEditor {
         bytes[offset + 1] = (value ushr 8).toByte()
         bytes[offset + 2] = (value ushr 16).toByte()
         bytes[offset + 3] = (value ushr 24).toByte()
+    }
+
+    private class CountingOutputStream(output: OutputStream) : FilterOutputStream(output) {
+        var bytesWritten: Long = 0
+            private set
+
+        override fun write(value: Int) {
+            out.write(value)
+            bytesWritten++
+        }
+
+        override fun write(buffer: ByteArray, offset: Int, length: Int) {
+            out.write(buffer, offset, length)
+            bytesWritten += length
+        }
+    }
+
+    private fun alignmentExtra(currentOffset: Long, entryName: String): ByteArray {
+        val nameLength = entryName.toByteArray(Charsets.UTF_8).size
+        val baseOffset = currentOffset + 30L + nameLength.toLong() + 4L
+        val padding = ((4L - (baseOffset % 4L)) % 4L).toInt()
+        if (padding == 0) return ByteArray(0)
+        return byteArrayOf(
+            0x35, 0xD9.toByte(), padding.toByte(), 0
+        ) + ByteArray(padding)
     }
 
     private fun isOldSignatureFile(name: String): Boolean {
