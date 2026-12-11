@@ -91,7 +91,7 @@ object ApkDexEditor {
         val archiveEndpoints = mutableListOf<ArchiveEndpointMatch>()
         val serversRegex = Regex("""servers\.json""", RegexOption.IGNORE_CASE)
         val rawEndpointRegex = Regex(
-            """(?i)(?:https?://[^\\s"'<>]+|(?:[0-9]{1,3}\\.){3}[0-9]{1,3}:[0-9]{1,5})"""
+            """(?i)(?:https?://[^\s"'<>]+|(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{1,5})"""
         )
 
         ZipFile(apk).use { zip ->
