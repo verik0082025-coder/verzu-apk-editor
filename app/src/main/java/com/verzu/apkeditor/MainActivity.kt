@@ -75,7 +75,9 @@ class MainActivity : ComponentActivity() {
         var selected by remember { mutableStateOf<UrlCandidate?>(null) }
         var replacement by remember { mutableStateOf("") }
         var status by remember { mutableStateOf("Выбери APK для анализа.") }
-        var busy by remember { mutableStateOf(false) }\n        var showServersMatches by remember { mutableStateOf(false) }\n        var showArchive by remember { mutableStateOf(false) }
+        var busy by remember { mutableStateOf(false) }
+        var showServersMatches by remember { mutableStateOf(false) }
+        var showArchive by remember { mutableStateOf(false) }
 
         val openApk = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
@@ -210,6 +212,74 @@ class MainActivity : ComponentActivity() {
                         InfoCard("DEX-файлы", currentAnalysis.dexFiles.size.toString(), Modifier.weight(1f))
                         InfoCard("URL-кандидаты", currentAnalysis.candidates.size.toString(), Modifier.weight(1f))
                         InfoCard("Api-класс", if (currentAnalysis.apiDexFiles.isEmpty()) "нет" else "найден", Modifier.weight(1f))
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { showServersMatches = !showServersMatches },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("НАЙТИ servers.json") }
+                        Button(
+                            onClick = { showArchive = !showArchive },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("ФАЙЛЫ APK") }
+                    }
+
+                    if (showServersMatches) {
+                        Text(
+                            "Все совпадения servers.json: ${currentAnalysis.serversJsonMatches.size}",
+                            color = Color(0xFFBFAEFF),
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (currentAnalysis.serversJsonMatches.isEmpty()) {
+                            Text(
+                                "servers.json не найден в именах файлов и доступных строках архива.",
+                                color = Color(0xFFAAA5BA),
+                                fontSize = 12.sp
+                            )
+                        } else {
+                            currentAnalysis.serversJsonMatches.take(30).forEach { match ->
+                                Text(
+                                    "${match.entryName}\n${match.snippet}",
+                                    color = Color(0xFFD8D2E8),
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+
+                    if (showArchive) {
+                        val bpcCount = currentAnalysis.archiveEntries.count { it.kind == "BPC" }
+                        val xmlCount = currentAnalysis.archiveEntries.count { it.kind == "XML" }
+                        val imageCount = currentAnalysis.archiveEntries.count { it.kind == "IMAGE" }
+                        Text(
+                            "Содержимое APK: ${currentAnalysis.archiveEntries.size} файлов · BPC: $bpcCount · XML: $xmlCount · изображения: $imageCount",
+                            color = Color(0xFFBFAEFF),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                        currentAnalysis.archiveEntries.take(35).forEach { item ->
+                            Text(
+                                "${item.kind} · ${item.name} · ${item.size} байт",
+                                color = Color(0xFFAAA5BA),
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+
+                    if (currentAnalysis.archiveEndpointMatches.isNotEmpty()) {
+                        Text(
+                            "Адреса в ресурсах APK (только просмотр)",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        currentAnalysis.archiveEndpointMatches.take(20).forEach { match ->
+                            Text(
+                                "${match.entryName}: ${match.value}",
+                                color = Color(0xFFD8D2E8),
+                                fontSize = 11.sp
+                            )
+                        }
                     }
 
                     Text("Найденные адреса", color = Color.White, fontWeight = FontWeight.Bold)
