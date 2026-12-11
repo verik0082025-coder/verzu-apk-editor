@@ -55,9 +55,9 @@ private data class SigningIdentity(
 
 object ApkDexEditor {
     private val endpointRegex = Regex(
-        pattern = "(?i)(?:https?|wss?)://[^\\\\s\\"'<>]+|(?:[0-9]{1,3}\\\\.){3}[0-9]{1,3}:[0-9]{1,5}"
+        pattern = """(?i)(?:https?|wss?)://[^\s"'<>]+|(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{1,5}"""
     )
-    private val dexNameRegex = Regex("^classes(?:[0-9]+)?\\\\.dex$")
+    private val dexNameRegex = Regex("^classes(?:[0-9]+)?\.dex$")
 
     fun inspect(apk: File): ApkAnalysis {
         if (!apk.isFile || !apk.name.endsWith(".apk", ignoreCase = true)) {
@@ -259,7 +259,7 @@ object ApkDexEditor {
             bytes[0] != 'd'.code.toByte() ||
             bytes[1] != 'e'.code.toByte() ||
             bytes[2] != 'x'.code.toByte() ||
-            bytes[3] != '\\n'.code.toByte()
+            bytes[3] != '\n'.code.toByte()
         ) {
             throw IOException("Повреждённый или неподдерживаемый DEX")
         }
@@ -382,7 +382,7 @@ object ApkDexEditor {
     }
 
     private fun isOldSignatureFile(name: String): Boolean {
-        val normalized = name.replace('\\\\', '/').uppercase(Locale.ROOT)
+        val normalized = name.replace('\\', '/').uppercase(Locale.ROOT)
         if (!normalized.startsWith("META-INF/")) return false
         val fileName = normalized.substringAfterLast('/')
         return fileName == "MANIFEST.MF" ||
