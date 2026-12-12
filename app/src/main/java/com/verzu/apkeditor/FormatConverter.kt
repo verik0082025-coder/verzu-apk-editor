@@ -86,7 +86,7 @@ object FormatConverter {
 
         val magic = i16(4)
         if (magic != 0xF1E0) {
-            throw IOException("Неизвестная сигнатура AMX (magic=0x\${magic.toString(16)}). Возможна упаковка, шифрование или другой формат.")
+            throw IOException("Неизвестная сигнатура AMX (magic=0x${magic.toString(16)}). Возможна упаковка, шифрование или другой формат.")
         }
         val declaredSize = i32(0)
         val fileVersion = u8(6)
@@ -96,6 +96,7 @@ object FormatConverter {
         val offsets = listOf("COD" to 12, "DAT" to 16, "HEA" to 20, "STP" to 24,
             "CIP" to 28, "PUBLICS" to 32, "NATIVES" to 36, "LIBRARIES" to 40,
             "PUBVARS" to 44, "TAGS" to 48, "NAMETABLE" to 52)
+
         val strings = ArrayList<String>()
         val current = StringBuilder()
         for (b in bytes) {
@@ -111,22 +112,21 @@ object FormatConverter {
 
         val report = buildString {
             appendLine("// VERZU AMX ANALYSIS REPORT")
-            appendLine("// Input: \${input.name}")
+            appendLine("// Input: ${input.name}")
             appendLine("// This is a structural report, NOT recovered Pawn source.")
             appendLine()
             appendLine("// Header")
             appendLine("// Declared size: $declaredSize")
-            appendLine("// Actual size: \${bytes.size}")
+            appendLine("// Actual size: ${bytes.size}")
             appendLine("// File version: $fileVersion")
             appendLine("// AMX version: $amxVersion")
-            appendLine("// Flags: 0x\${flags.toString(16)}")
+            appendLine("// Flags: 0x${flags.toString(16)}")
             appendLine("// Definition size: $defSize")
-            offsets.forEach { (name, offset) -> appendLine("// $name offset: \${i32(offset)}") }
+            offsets.forEach { (name, offset) -> appendLine("// $name offset: ${i32(offset)}") }
             appendLine()
             appendLine("// Printable strings found")
             uniqueStrings.forEach { value ->
-                val safe = value.replace("\\\\", "\\\\\\\\").replace("\\"", "\\\\\\"")
-                appendLine("// \\"$safe\\"")
+                appendLine("// " + value.replace("\\", "/").replace("\"", "'"))
             }
             if (uniqueStrings.isEmpty()) appendLine("// No printable strings found.")
             appendLine()
