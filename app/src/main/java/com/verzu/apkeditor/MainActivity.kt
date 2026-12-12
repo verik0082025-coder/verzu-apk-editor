@@ -388,7 +388,8 @@ class MainActivity : ComponentActivity() {
                             listOf(ConversionMode.BTX_TO_PNG, ConversionMode.PNG_TO_BTX),
                             listOf(ConversionMode.MOD_TO_DFF, ConversionMode.DFF_TO_MOD),
                             listOf(ConversionMode.ZIP_TO_BPC, ConversionMode.BPC_TO_ZIP),
-                            listOf(ConversionMode.PNG_TO_SVG, ConversionMode.SVG_TO_PNG)
+                            listOf(ConversionMode.PNG_TO_SVG, ConversionMode.SVG_TO_PNG),
+                            listOf(ConversionMode.AMX_TO_PWN)
                         )
                         conversionRows.forEach { rowModes ->
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
