@@ -19,7 +19,8 @@ enum class ConversionMode(val label: String, val inputExt: String, val outputExt
     PNG_TO_BTX("PNG ’n BTX", "png", "btx"),
     MOD_TO_DFF("MOD ’n DFF", "mod", "dff"),
     DFF_TO_MOD("DFF ’n MOD", "dff", "mod"),
-    AMX_TO_PWN("AMX → PWN (черновой разбор)", "amx", "pwn")
+    AMX_TO_PWN("AMX → PWN (черновой разбор)", "amx", "pwn"),
+    PWN_TO_AMX("PWN → AMX (Pawn compiler)", "pwn", "amx")
 }
 
 object FormatConverter {
@@ -48,6 +49,7 @@ object FormatConverter {
                 throw IOException("Для этой пары нужен декодер конкретного игрового формата. Конвертация пока не подключена.")
             }
             ConversionMode.AMX_TO_PWN -> amxToPwnReport(input, output)
+            ConversionMode.PWN_TO_AMX -> throw IOException("Для компиляции нужен встроенный Android Pawn compiler.")
         }
         return output
     }
