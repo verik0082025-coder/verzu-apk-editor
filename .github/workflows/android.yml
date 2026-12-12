@@ -22,13 +22,12 @@ jobs:
           ref: c8bebc178045476746b2e1b0aa7108d4c7ed074b
           path: pawn-src
 
-      - name: Set up Android NDK
-        uses: android-actions/setup-android@v3
-
       - name: Build Pawn compiler for arm64
         run: |
-          sdkmanager "ndk;27.2.12479018"
-          export ANDROID_NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          echo "Installed NDK versions:"
+          ls "$ANDROID_HOME/ndk"
+          export ANDROID_NDK="$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -n1)"
+          test -d "$ANDROID_NDK"
           cd pawn-src
           bash build-android-ndk.sh arm64-v8a
           cd ..
