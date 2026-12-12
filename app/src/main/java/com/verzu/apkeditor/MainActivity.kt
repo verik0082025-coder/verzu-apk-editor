@@ -389,7 +389,7 @@ class MainActivity : ComponentActivity() {
                             listOf(ConversionMode.MOD_TO_DFF, ConversionMode.DFF_TO_MOD),
                             listOf(ConversionMode.ZIP_TO_BPC, ConversionMode.BPC_TO_ZIP),
                             listOf(ConversionMode.PNG_TO_SVG, ConversionMode.SVG_TO_PNG),
-                            listOf(ConversionMode.AMX_TO_PWN)
+                            listOf(ConversionMode.AMX_TO_PWN, ConversionMode.PWN_TO_AMX)
                         )
                         conversionRows.forEach { rowModes ->
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -404,6 +404,7 @@ class MainActivity : ComponentActivity() {
                                                 when (mode.inputExt) {
                                                     "png" -> arrayOf("image/png")
                                                     "svg" -> arrayOf("image/svg+xml", "text/xml", "application/xml", "*/*")
+                                                    "pwn" -> arrayOf("text/plain", "application/octet-stream", "*/*")
                                                     else -> arrayOf("*/*")
                                                 }
                                             )
@@ -423,7 +424,11 @@ class MainActivity : ComponentActivity() {
                                         busy = true
                                         try {
                                             val output = withContext(Dispatchers.IO) {
-                                                FormatConverter.convert(input, conversionMode, cacheDir)
+                                                if (conversionMode == ConversionMode.PWN_TO_AMX) {
+                                                    PawnCompiler.compile(this@MainActivity, input, cacheDir)
+                                                } else {
+                                                    FormatConverter.convert(input, conversionMode, cacheDir)
+                                                }
                                             }
                                             conversionOutput = output
                                             conversionStatus = "Результат готов: ${output.name}"
