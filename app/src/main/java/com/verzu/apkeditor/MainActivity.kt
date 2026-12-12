@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
         var busy by remember { mutableStateOf(false) }
         var showServersMatches by remember { mutableStateOf(false) }
         var showArchive by remember { mutableStateOf(false) }
+        var showHackTools by remember { mutableStateOf(false) }
         var conversionMode by remember { mutableStateOf(ConversionMode.PNG_TO_SVG) }
         var conversionInput by remember { mutableStateOf<File?>(null) }
         var conversionOutput by remember { mutableStateOf<File?>(null) }
@@ -242,6 +243,42 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("ВЫБРАТЬ APK")
+                }
+
+                Button(
+                    onClick = { showHackTools = !showHackTools },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (showHackTools) "ЗАКРЫТЬ ИНСТРУМЕНТЫ" else "ВЗЛОМ")
+                }
+
+                if (showHackTools) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF211B32)),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Text(
+                                "ИНСТРУМЕНТЫ МОДИФИКАЦИИ APK",
+                                color = Color(0xFFE9E2FF),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text("DEX EDITOR — поиск IP, URL, servers.json и изменение поддерживаемых строк. Открывай APK и используй список найденных адресов ниже.", color = Color.White, fontSize = 12.sp)
+                            Divider(color = Color(0xFF49405D))
+                            Text("LIBRARY EDITOR — просмотр и поиск строк в libplugin.so. Редактирование .so пока не реализовано.", color = Color.White, fontSize = 12.sp)
+                            Divider(color = Color(0xFF49405D))
+                            Text("RESOURCE EDITOR — замена изображений, иконок и XML пока не реализована.", color = Color.White, fontSize = 12.sp)
+                            Divider(color = Color(0xFF49405D))
+                            Text("BPC EXPLORER — просмотр списка BPC-файлов внутри APK. Распаковка и экспорт пока не реализованы.", color = Color.White, fontSize = 12.sp)
+                            Divider(color = Color(0xFF49405D))
+                            Text("REBUILD APK — пересборка и новая подпись доступны при изменении поддерживаемой DEX-строки.", color = Color.White, fontSize = 12.sp)
+                        }
+                    }
                 }
 
                 Card(
