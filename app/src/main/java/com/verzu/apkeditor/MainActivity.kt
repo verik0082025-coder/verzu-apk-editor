@@ -277,6 +277,65 @@ class MainActivity : ComponentActivity() {
                             Text("BPC EXPLORER — просмотр списка BPC-файлов внутри APK. Распаковка и экспорт пока не реализованы.", color = Color.White, fontSize = 12.sp)
                             Divider(color = Color(0xFF49405D))
                             Text("REBUILD APK — пересборка и новая подпись доступны при изменении поддерживаемой DEX-строки.", color = Color.White, fontSize = 12.sp)
+                            Divider(color = Color(0xFF49405D))
+                            Text("РЕДАКТОР DEX", color = Color(0xFFE9E2FF), fontWeight = FontWeight.Bold)
+                            val hackAnalysis = analysis
+                            if (hackAnalysis == null) {
+                                Text("Сначала выбери APK и дождись анализа.", color = Color(0xFFBFB8D2), fontSize = 12.sp)
+                            } else if (hackAnalysis.candidates.isEmpty()) {
+                                Text("В DEX не найдено подходящих IP или URL.", color = Color(0xFFBFB8D2), fontSize = 12.sp)
+                            } else {
+                                Text("Выбери строку для изменения:", color = Color(0xFFBFB8D2), fontSize = 12.sp)
+                                hackAnalysis.candidates.take(60).forEach { candidate ->
+                                    Button(
+                                        onClick = {
+                                            selected = candidate
+                                            replacement = candidate.endpoint
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = !busy
+                                    ) {
+                                        Text(
+                                            "${candidate.dexName}: ${candidate.endpoint}",
+                                            fontSize = 10.sp,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
+                                val hackChosen = selected
+                                if (hackChosen != null) {
+                                    Text("Исходное значение: ${hackChosen.endpoint}", color = Color.White, fontSize = 11.sp)
+                                    OutlinedTextField(
+                                        value = replacement,
+                                        onValueChange = { replacement = it },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = { Text("Новое IP / URL") },
+                                        singleLine = false
+                                    )
+                                    val hackNewString = hackChosen.stringValue.replaceFirst(hackChosen.endpoint, replacement.trim())
+                                    val hackFits = hackNewString.toByteArray(Charsets.UTF_8).size ==
+                                        hackChosen.stringValue.toByteArray(Charsets.UTF_8).size &&
+                                        hackNewString.all { it.code in 0x20..0x7E }
+                                    Text(
+                                        if (hackFits) "Длина подходит для текущего DEX-редактора."
+                                        else "Текущий DEX-редактор принимает только ASCII-строку той же длины.",
+                                        color = if (hackFits) Color(0xFF9CDDB3) else Color(0xFFFFB27D),
+                                        fontSize = 11.sp
+                                    )
+                                    Button(
+                                        onClick = {
+                                            saveApk.launch(
+                                                sourceName.substringBeforeLast('.', sourceName) + "_VERZU.apk"
+                                            )
+                                        },
+                                        enabled = !busy && hackFits && replacement.trim().isNotEmpty() &&
+                                            replacement.trim() != hackChosen.endpoint,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("ПРИМЕНИТЬ И СОБРАТЬ APK")
+                                    }
+                                }
+                            }
                         }
                     }
                 }
