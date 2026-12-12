@@ -28,6 +28,8 @@ jobs:
           ls "$ANDROID_HOME/ndk"
           export ANDROID_NDK="$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -n1)"
           test -d "$ANDROID_NDK"
+          # The upstream project still declares CMake 2.8; modern CMake removed that compatibility.
+          sed -i 's/cmake_minimum_required(VERSION 2.8)/cmake_minimum_required(VERSION 3.5)/' pawn-src/source/compiler/CMakeLists.txt
           cd pawn-src
           bash build-android-ndk.sh arm64-v8a
           cd ..
