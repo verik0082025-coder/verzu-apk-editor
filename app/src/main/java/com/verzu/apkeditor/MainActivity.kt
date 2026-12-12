@@ -1,6 +1,7 @@
 package com.verzu.apkeditor
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -251,6 +252,26 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(if (showHackTools) "ЗАКРЫТЬ ИНСТРУМЕНТЫ" else "ВЗЛОМ")
+                }
+
+                Button(
+                    onClick = {
+                        val launchIntent = packageManager.getLaunchIntentForPackage("com.verzu.hacklab")
+                        if (launchIntent != null) {
+                            startActivity(launchIntent)
+                        } else {
+                            startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/verik0082025-coder/VERZU-HACK-LAB")
+                                )
+                            )
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("VERZU HACK LAB · АВТОАНАЛИЗ APK")
                 }
 
                 if (showHackTools) {
