@@ -78,6 +78,59 @@ class MainActivity : ComponentActivity() {
         var busy by remember { mutableStateOf(false) }
         var showServersMatches by remember { mutableStateOf(false) }
         var showArchive by remember { mutableStateOf(false) }
+        var conversionMode by remember { mutableStateOf(ConversionMode.PNG_TO_SVG) }
+        var conversionInput by remember { mutableStateOf<File?>(null) }
+        var conversionOutput by remember { mutableStateOf<File?>(null) }
+        var conversionStatus by remember { mutableStateOf("Выбери формат конвертации.") }
+
+        val openConversionFile = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri: Uri? ->
+            if (uri != null) {
+                scope.launch {
+                    busy = true
+                    conversionOutput = null
+                    try {
+                        val copied = withContext(Dispatchers.IO) {
+                            val target = File(cacheDir, "convert_input.${conversionMode.inputExt}")
+                            contentResolver.openInputStream(uri)?.use { input ->
+                                target.outputStream().use { output -> input.copyTo(output) }
+                            } ?: throw IOException("Не удалось открыть выбранный файл")
+                            target
+                        }
+                        conversionInput = copied
+                        conversionStatus = "Файл выбран: ${copied.name}. Нажми «КОНВЕРТИРОВАТЬ»."
+                    } catch (error: Exception) {
+                        conversionStatus = "Ошибка: ${error.message}"
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+        }
+
+        val saveConversion = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+        ) { uri: Uri? ->
+            val outputFile = conversionOutput
+            if (uri != null && outputFile != null) {
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            contentResolver.openOutputStream(uri, "w")?.use { out ->
+                                outputFile.inputStream().use { it.copyTo(out) }
+                            } ?: throw IOException("Не удалось сохранить результат")
+                        }
+                        conversionStatus = "Готово: ${outputFile.name} сохранён."
+                    } catch (error: Exception) {
+                        conversionStatus = "Ошибка сохранения: ${error.message}"
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+        }
 
         val openApk = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
@@ -204,6 +257,70 @@ class MainActivity : ComponentActivity() {
                             color = if (status.startsWith("Ошибка") || status.startsWith("Не удалось")) Color(0xFFFF9A9A) else Color(0xFFBFB8D2),
                             fontSize = 13.sp
                         )
+                    }
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A26)),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text("КОНВЕРТЕР ФОРМАТОВ", color = Color(0xFFE9E2FF), fontWeight = FontWeight.Bold)
+                        val conversionRows = listOf(
+                            listOf(ConversionMode.BTX_TO_PNG, ConversionMode.PNG_TO_BTX),
+                            listOf(ConversionMode.MOD_TO_DFF, ConversionMode.DFF_TO_MOD),
+                            listOf(ConversionMode.ZIP_TO_BPC, ConversionMode.BPC_TO_ZIP),
+                            listOf(ConversionMode.PNG_TO_SVG, ConversionMode.SVG_TO_PNG)
+                        )
+                        conversionRows.forEach { rowModes ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                rowModes.forEach { mode ->
+                                    Button(
+                                        onClick = {
+                                            conversionMode = mode
+                                            conversionInput = null
+                                            conversionOutput = null
+                                            conversionStatus = "Выбрано: ${mode.label}. Теперь выбери файл."
+                                            openConversionFile.launch(
+                                                when (mode.inputExt) {
+                                                    "png" -> arrayOf("image/png")
+                                                    "svg" -> arrayOf("image/svg+xml", "text/xml", "application/xml", "*/*")
+                                                    else -> arrayOf("*/*")
+                                                }
+                                            )
+                                        },
+                                        enabled = !busy,
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text(mode.label, fontSize = 10.sp) }
+                                }
+                            }
+                        }
+                        Text(conversionStatus, color = Color(0xFFBFB8D2), fontSize = 12.sp)
+                        Button(
+                            onClick = {
+                                val input = conversionInput
+                                if (input != null) {
+                                    scope.launch {
+                                        busy = true
+                                        try {
+                                            val output = withContext(Dispatchers.IO) {
+                                                FormatConverter.convert(input, conversionMode, cacheDir)
+                                            }
+                                            conversionOutput = output
+                                            conversionStatus = "Результат готов: ${output.name}"
+                                            saveConversion.launch(output.name)
+                                        } catch (error: Exception) {
+                                            conversionStatus = "Конвертация не выполнена: ${error.message}"
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !busy && conversionInput != null,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("КОНВЕРТИРОВАТЬ И СОХРАНИТЬ") }
                     }
                 }
 
